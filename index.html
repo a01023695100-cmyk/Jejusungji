@@ -82,6 +82,7 @@ function sortMode(){return data.sort==="age"?"age":"name";}
 function sortedKids(){var a=data.kids.slice();a.sort(function(x,y){var ax=x.age||999,ay=y.age||999;if(ax!==ay)return ax-ay;return x.name.localeCompare(y.name,"ko");});return a;}
 function nm(k){return esc(k.name)+(k.age?' <small style="color:var(--sub);font-weight:400">'+k.age+'세</small>':'');}
 function readAge(id){var v=parseInt(document.getElementById(id).value,10);return v>0&&v<100?v:"";}
+function ageStats(){if(!data.kids.length)return '';var c={},none=0,sum=0,n=0;data.kids.forEach(function(k){if(k.age){c[k.age]=(c[k.age]||0)+1;sum+=k.age;n++;}else none++;});var h='<div class="card sum"><b>📊 나이별 통계 (총 '+data.kids.length+'명)</b><div class="sumrow">';Object.keys(c).map(Number).sort(function(a,b){return a-b;}).forEach(function(a){h+='<span>'+a+'세 '+c[a]+'명</span>';});if(none)h+='<span>나이 미입력 '+none+'명</span>';return h+'</div></div>';}
 function fmt(d){var p=d.split("-");return Number(p[1])+"월 "+Number(p[2])+"일";}
 function r1(){
   var h='<div class="card"><label>📅 주일 날짜</label><input type="date" id="dt" value="'+date+'"></div>';
@@ -119,7 +120,7 @@ function r2(){
   document.getElementById("v2").innerHTML=(ds.length?t:'')+h;
 }
 function r3(){
-  var h='<div class="card"><div class="row"><input type="text" id="nm" placeholder="아이 이름" maxlength="20"><input type="number" id="na" min="1" max="99" placeholder="나이" style="width:90px"><button class="btn" id="add">추가</button></div></div>';
+  var h='<div class="card"><div class="row"><input type="text" id="nm" placeholder="아이 이름" maxlength="20"><input type="number" id="na" min="1" max="99" placeholder="나이" style="width:90px"><button class="btn" id="add">추가</button></div></div>'+ageStats();
   sortedKids().forEach(function(k){
     if(editId===k.id){h+='<div class="card"><div class="row"><input type="text" id="en" maxlength="20" value="'+esc(k.name)+'"><input type="number" id="ea" min="1" max="99" placeholder="나이" value="'+(k.age||'')+'" style="width:90px"></div><div class="row" style="margin-top:8px"><button class="btn" id="esave">저장</button><button class="btn gray" id="ecancel">취소</button></div></div>';}
     else if(delId===k.id){h+='<div class="card"><b>'+esc(k.name)+' 어린이와 기록을 삭제할까요?</b><div class="row" style="margin-top:8px"><button class="btn red" id="dyes">삭제</button><button class="btn gray" id="dno">취소</button></div></div>';}
