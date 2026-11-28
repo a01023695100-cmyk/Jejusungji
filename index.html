@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>제주성지교회 유치부</title>
+<style>
+:root{--bg:#fff3d6;--card:#fff;--text:#2b2b2b;--sub:#6b6b6b;--line:#e6dcc8;--main:#f08a24;--on:#2e9e5b;--onbg:#dff3e6;--off:#f1ede4;
+box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#1c1a16;--card:#27241e;--text:#f2eee6;--sub:#a9a396;--line:#3d382f;--main:#f5a04a;--on:#6fd39a;--onbg:#1f3a2a;--off:#322e26;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#1c1a16;--card:#27241e;--text:#f2eee6;--sub:#a9a396;--line:#3d382f;--main:#f5a04a;--on:#6fd39a;--onbg:#1f3a2a;--off:#322e26;color-scheme:dark}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font-family:-apple-system,"Apple SD Gothic Neo","Malgun Gothic","Noto Sans KR",sans-serif;font-size:18px;line-height:1.4}
+.wrap{max-width:560px;margin:0 auto;padding:14px}
+h1{font-size:22px;margin:4px 0 12px}
+.tabs{display:flex;gap:8px;margin-bottom:12px}
+.tabs button{flex:1;padding:12px;font-size:17px;border:2px solid var(--line);background:var(--card);color:var(--text);border-radius:12px}
+.tabs button.act{background:var(--main);border-color:var(--main);color:#fff;font-weight:700}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px;margin-bottom:12px}
+input[type=text],input[type=date]{width:100%;padding:12px;font-size:18px;border:2px solid var(--line);border-radius:10px;background:var(--bg);color:var(--text)}
+.row{display:flex;gap:8px}
+.btn{padding:12px 16px;font-size:17px;border:0;border-radius:10px;background:var(--main);color:#fff;font-weight:700;white-space:nowrap}
+.name{font-size:20px;font-weight:700;margin-bottom:8px;display:flex;justify-content:space-between;align-items:center}
+.del{background:none;border:0;color:var(--sub);font-size:15px;padding:8px}
+.chips{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.chip{min-height:52px;font-size:16px;border:2px solid var(--line);background:var(--off);color:var(--sub);border-radius:12px}
+.chip.on{background:var(--onbg);border-color:var(--on);color:var(--on);font-weight:700}
+.hint{color:var(--sub);font-size:15px;margin:6px 0 0}
+table{width:100%;border-collapse:collapse;font-size:16px}
+th,td{padding:8px 4px;text-align:center;border-bottom:1px solid var(--line)}
+th:first-child,td:first-child{text-align:left}
+.scroll{overflow-x:auto}
+.empty{text-align:center;color:var(--sub);padding:20px}
+h1{text-align:center;color:var(--main);font-size:24px}
+.card{border:2px solid var(--line);border-radius:22px;box-shadow:0 3px 0 var(--line)}
+.tabs button{border-radius:20px;font-weight:700}
+.chip{border-radius:16px}
+.chip.on{box-shadow:0 2px 0 var(--on)}
+.btn{border-radius:16px}
+.sum{background:var(--onbg);border-color:var(--on)}
+.sumrow{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+.sumrow span{background:var(--card);border-radius:999px;padding:6px 12px;font-size:16px;font-weight:700}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>🐣 제주성지교회 유치부 🌈</h1>
+  <div class="tabs">
+    <button id="t1" class="act">주일 체크</button>
+    <button id="t2">누적 기록</button>
+    <button id="t3">아이 관리</button>
+  </div>
+  <div id="v1"></div>
+  <div id="v2" hidden></div>
+  <div id="v3" hidden></div>
+  <p class="hint" id="note">기록은 이 브라우저에 저장돼요.</p>
+</div>
+<script>
+var ITEMS=[["a","출석","🙋"],["s","찬양","🎵"],["d","율동","💃"],["o","봉헌","💝"],["h","가정예배지","📖"],["e","부활절","🥚"],["v","대림절","🕯️"],["x","성탄절","🎄"]];
+var KEY="jeju-yuchubu-v1";
+var data={kids:[],rec:{}};
+var date=today();
+try{var raw=localStorage.getItem(KEY);if(raw){var p=JSON.parse(raw);if(p&&p.kids&&p.rec)data=p;}}catch(e){}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(data));}catch(e){document.getElementById("note").textContent="저장이 안 되는 브라우저예요. 기록이 사라질 수 있어요.";}}
+function today(){var d=new Date();return d.getFullYear()+"-"+("0"+(d.getMonth()+1)).slice(-2)+"-"+("0"+d.getDate()).slice(-2);}
+function esc(s){return String(s).replace(/[&<>"]/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c];});}
+function show(n){for(var i=1;i<=3;i++){document.getElementById("v"+i).hidden=i!==n;document.getElementById("t"+i).className=i===n?"act":"";}render();}
+["t1","t2","t3"].forEach(function(id,i){document.getElementById(id).onclick=function(){show(i+1);};});
+function render(){r1();r2();r3();}
+function cnt(d,f){var n=0;data.kids.forEach(function(k){if(data.rec[d]&&data.rec[d][k.id]&&data.rec[d][k.id][f])n++;});return n;}
+function fmt(d){var p=d.split("-");return Number(p[1])+"월 "+Number(p[2])+"일";}
+function r1(){
+  var h='<div class="card"><label>📅 주일 날짜</label><input type="date" id="dt" value="'+date+'"></div>';
+  if(data.kids.length){h+='<div class="card sum"><b>'+fmt(date)+' 합계</b><div class="sumrow">';ITEMS.forEach(function(it){h+='<span>'+it[2]+' '+it[1]+' '+cnt(date,it[0])+'명</span>';});h+='</div></div>';}
+  if(!data.kids.length)h+='<div class="empty">먼저 “아이 관리”에서 아이 이름을 등록해 주세요.</div>';
+  data.kids.forEach(function(k){
+    var r=(data.rec[date]||{})[k.id]||{};
+    h+='<div class="card"><div class="name">'+esc(k.name)+'</div><div class="chips">';
+    ITEMS.forEach(function(it){h+='<button class="chip'+(r[it[0]]?' on':'')+'" data-k="'+k.id+'" data-f="'+it[0]+'">'+it[2]+' '+it[1]+(r[it[0]]?' ✓':'')+'</button>';});
+    h+='</div></div>';
+  });
+  var v=document.getElementById("v1");v.innerHTML=h;
+  document.getElementById("dt").onchange=function(){if(this.value){date=this.value;render();}};
+  v.querySelectorAll(".chip").forEach(function(b){b.onclick=function(){
+    var k=b.dataset.k,f=b.dataset.f;
+    data.rec[date]=data.rec[date]||{};data.rec[date][k]=data.rec[date][k]||{};
+    data.rec[date][k][f]=!data.rec[date][k][f];save();r1();};});
+}
+function r2(){
+  if(!data.kids.length){document.getElementById("v2").innerHTML='<div class="empty">등록된 아이가 없어요.</div>';return;}
+  var h='<div class="card scroll"><b>🧒 아이별 합계 (회)</b><table><tr><th>이름</th>';
+  ITEMS.forEach(function(it){h+='<th>'+it[1]+'</th>';});h+='<th>합계</th></tr>';
+  data.kids.forEach(function(k){
+    h+='<tr><td><b>'+esc(k.name)+'</b></td>';
+    var tot=0;ITEMS.forEach(function(it){var c=0;for(var d in data.rec){if(data.rec[d][k.id]&&data.rec[d][k.id][it[0]])c++;}tot+=c;h+='<td>'+c+'</td>';});h+='<td><b>'+tot+'</b></td>';
+    h+='</tr>';
+  });
+  h+='</table></div><p class="hint">위 표의 숫자는 아이별로 체크한 횟수예요.</p>';
+  var ds=Object.keys(data.rec).sort().reverse();
+  var t='<div class="card scroll"><b>📅 날짜별 합계 (명)</b><table><tr><th>날짜</th>';
+  ITEMS.forEach(function(it){t+='<th>'+it[2]+'</th>';});t+='</tr>';
+  ds.forEach(function(d){t+='<tr><td><b>'+fmt(d)+'</b></td>';ITEMS.forEach(function(it){t+='<td>'+cnt(d,it[0])+'</td>';});t+='</tr>';});
+  t+='</table><p class="hint">🙋출석 🎵찬양 💃율동 💝봉헌 📖가정예배지 🥚부활절 🕯️대림절 🎄성탄절</p></div>';
+  document.getElementById("v2").innerHTML=(ds.length?t:'')+h;
+}
+function r3(){
+  var h='<div class="card"><div class="row"><input type="text" id="nm" placeholder="아이 이름" maxlength="20"><button class="btn" id="add">추가</button></div></div>';
+  data.kids.forEach(function(k){h+='<div class="card name">'+esc(k.name)+'<button class="del" data-k="'+k.id+'">삭제</button></div>';});
+  var v=document.getElementById("v3");v.innerHTML=h;
+  function add(){var el=document.getElementById("nm");var n=el.value.trim();if(!n){el.focus();return;}
+    data.kids.push({id:"k"+Date.now(),name:n});save();r3();r1();r2();}
+  document.getElementById("add").onclick=add;
+  document.getElementById("nm").onkeydown=function(e){if(e.key==="Enter")add();};
+  v.querySelectorAll(".del").forEach(function(b){b.onclick=function(){
+    var k=data.kids.filter(function(x){return x.id===b.dataset.k;})[0];
+    if(!confirm(k.name+" 어린이를 삭제할까요? 기록도 함께 사라져요."))return;
+    data.kids=data.kids.filter(function(x){return x.id!==k.id;});
+    for(var d in data.rec)delete data.rec[d][k.id];
+    save();render();};});
+}
+render();
+</script>
+</body>
+</html>
