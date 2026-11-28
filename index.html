@@ -41,6 +41,14 @@ h1{text-align:center;color:var(--main);font-size:24px}
 .sum{background:var(--onbg);border-color:var(--on)}
 .sumrow{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
 .sumrow span{background:var(--card);border-radius:999px;padding:6px 12px;font-size:16px;font-weight:700}
+.btn.gray{background:var(--off);color:var(--text)}.btn.red{background:#d9534f}
+.ed{background:none;border:0;color:var(--main);font-size:15px;padding:8px;font-weight:700}
+.wrow{display:flex;align-items:center;gap:10px;margin-top:10px;background:var(--off);border-radius:16px;padding:8px 12px}
+.wrow span{flex:1;font-weight:700;font-size:16px}
+.wb{width:44px;height:44px;font-size:24px;border:0;border-radius:50%;background:var(--main);color:#fff;font-weight:700}
+.wn{min-width:48px;text-align:center;font-size:20px}
+input[type=number]{padding:12px;font-size:18px;border:2px solid var(--line);border-radius:10px;background:var(--bg);color:var(--text)}
+#sortbar button{padding:8px;font-size:15px}
 </style>
 </head>
 <body>
@@ -60,7 +68,7 @@ h1{text-align:center;color:var(--main);font-size:24px}
 var ITEMS=[["a","출석","🙋"],["s","찬양","🎵"],["d","율동","💃"],["o","봉헌","💝"],["h","가정예배지","📖"],["e","부활절","🥚"],["v","대림절","🕯️"],["x","성탄절","🎄"]];
 var KEY="jeju-yuchubu-v1";
 var data={kids:[],rec:{}};
-var date=today();
+var date=today();var editId=null,delId=null;
 try{var raw=localStorage.getItem(KEY);if(raw){var p=JSON.parse(raw);if(p&&p.kids&&p.rec)data=p;}}catch(e){}
 function save(){try{localStorage.setItem(KEY,JSON.stringify(data));}catch(e){document.getElementById("note").textContent="저장이 안 되는 브라우저예요. 기록이 사라질 수 있어요.";}}
 function today(){var d=new Date();return d.getFullYear()+"-"+("0"+(d.getMonth()+1)).slice(-2)+"-"+("0"+d.getDate()).slice(-2);}
@@ -68,20 +76,26 @@ function esc(s){return String(s).replace(/[&<>"]/g,function(c){return{"&":"&amp;
 function show(n){for(var i=1;i<=3;i++){document.getElementById("v"+i).hidden=i!==n;document.getElementById("t"+i).className=i===n?"act":"";}render();}
 ["t1","t2","t3"].forEach(function(id,i){document.getElementById(id).onclick=function(){show(i+1);};});
 function render(){r1();r2();r3();}
-function cnt(d,f){var n=0;data.kids.forEach(function(k){if(data.rec[d]&&data.rec[d][k.id]&&data.rec[d][k.id][f])n++;});return n;}
+function cnt(d,f){var n=0;data.kids.forEach(function(k){if(data.rec[d]&&data.rec[d][k.id])n+=Number(data.rec[d][k.id][f])||0;});return n;}
+function wordRow(id,r){var n=r.w||0;return '<div class="wrow"><span>✍️ 요절 필사</span><button class="wb" data-k="'+id+'" data-d="-1">−</button><b class="wn">'+n+'회</b><button class="wb" data-k="'+id+'" data-d="1">+</button></div>';}
+function sortMode(){return data.sort==="age"?"age":"name";}
+function sortedKids(){var a=data.kids.slice();a.sort(function(x,y){var ax=x.age||999,ay=y.age||999;if(ax!==ay)return ax-ay;return x.name.localeCompare(y.name,"ko");});return a;}
+function nm(k){return esc(k.name)+(k.age?' <small style="color:var(--sub);font-weight:400">'+k.age+'세</small>':'');}
+function readAge(id){var v=parseInt(document.getElementById(id).value,10);return v>0&&v<100?v:"";}
 function fmt(d){var p=d.split("-");return Number(p[1])+"월 "+Number(p[2])+"일";}
 function r1(){
   var h='<div class="card"><label>📅 주일 날짜</label><input type="date" id="dt" value="'+date+'"></div>';
-  if(data.kids.length){h+='<div class="card sum"><b>'+fmt(date)+' 합계</b><div class="sumrow">';ITEMS.forEach(function(it){h+='<span>'+it[2]+' '+it[1]+' '+cnt(date,it[0])+'명</span>';});h+='</div></div>';}
+  if(data.kids.length){h+='<div class="card sum"><b>'+fmt(date)+' 합계</b><div class="sumrow">';ITEMS.forEach(function(it){h+='<span>'+it[2]+' '+it[1]+' '+cnt(date,it[0])+'명</span>';});h+='<span>✍️ 요절 필사 '+cnt(date,"w")+'회</span></div></div>';}
   if(!data.kids.length)h+='<div class="empty">먼저 “아이 관리”에서 아이 이름을 등록해 주세요.</div>';
-  data.kids.forEach(function(k){
+  sortedKids().forEach(function(k){
     var r=(data.rec[date]||{})[k.id]||{};
-    h+='<div class="card"><div class="name">'+esc(k.name)+'</div><div class="chips">';
+    h+='<div class="card"><div class="name">'+nm(k)+'</div><div class="chips">';
     ITEMS.forEach(function(it){h+='<button class="chip'+(r[it[0]]?' on':'')+'" data-k="'+k.id+'" data-f="'+it[0]+'">'+it[2]+' '+it[1]+(r[it[0]]?' ✓':'')+'</button>';});
-    h+='</div></div>';
+    h+='</div>'+wordRow(k.id,r)+'</div>';
   });
   var v=document.getElementById("v1");v.innerHTML=h;
   document.getElementById("dt").onchange=function(){if(this.value){date=this.value;render();}};
+  v.querySelectorAll(".wb").forEach(function(b){b.onclick=function(){var k=b.dataset.k,n=Number(b.dataset.d);data.rec[date]=data.rec[date]||{};data.rec[date][k]=data.rec[date][k]||{};var c=(data.rec[date][k].w||0)+n;if(c<0)c=0;data.rec[date][k].w=c;save();r1();r2();};});
   v.querySelectorAll(".chip").forEach(function(b){b.onclick=function(){
     var k=b.dataset.k,f=b.dataset.f;
     data.rec[date]=data.rec[date]||{};data.rec[date][k]=data.rec[date][k]||{};
@@ -90,31 +104,37 @@ function r1(){
 function r2(){
   if(!data.kids.length){document.getElementById("v2").innerHTML='<div class="empty">등록된 아이가 없어요.</div>';return;}
   var h='<div class="card scroll"><b>🧒 아이별 합계 (회)</b><table><tr><th>이름</th>';
-  ITEMS.forEach(function(it){h+='<th>'+it[1]+'</th>';});h+='<th>합계</th></tr>';
-  data.kids.forEach(function(k){
-    h+='<tr><td><b>'+esc(k.name)+'</b></td>';
-    var tot=0;ITEMS.forEach(function(it){var c=0;for(var d in data.rec){if(data.rec[d][k.id]&&data.rec[d][k.id][it[0]])c++;}tot+=c;h+='<td>'+c+'</td>';});h+='<td><b>'+tot+'</b></td>';
+  ITEMS.forEach(function(it){h+='<th>'+it[1]+'</th>';});h+='<th>✍️필사</th><th>합계</th></tr>';
+  sortedKids().forEach(function(k){
+    h+='<tr><td><b>'+nm(k)+'</b></td>';
+    var tot=0;ITEMS.forEach(function(it){var c=0;for(var d in data.rec){if(data.rec[d][k.id]&&data.rec[d][k.id][it[0]])c++;}tot+=c;h+='<td>'+c+'</td>';});var w=0;for(var d2 in data.rec){if(data.rec[d2][k.id])w+=Number(data.rec[d2][k.id].w)||0;}h+='<td>'+w+'</td><td><b>'+(tot+w)+'</b></td>';
     h+='</tr>';
   });
   h+='</table></div><p class="hint">위 표의 숫자는 아이별로 체크한 횟수예요.</p>';
   var ds=Object.keys(data.rec).sort().reverse();
   var t='<div class="card scroll"><b>📅 날짜별 합계 (명)</b><table><tr><th>날짜</th>';
-  ITEMS.forEach(function(it){t+='<th>'+it[2]+'</th>';});t+='</tr>';
-  ds.forEach(function(d){t+='<tr><td><b>'+fmt(d)+'</b></td>';ITEMS.forEach(function(it){t+='<td>'+cnt(d,it[0])+'</td>';});t+='</tr>';});
-  t+='</table><p class="hint">🙋출석 🎵찬양 💃율동 💝봉헌 📖가정예배지 🥚부활절 🕯️대림절 🎄성탄절</p></div>';
+  ITEMS.forEach(function(it){t+='<th>'+it[2]+'</th>';});t+='<th>✍️</th></tr>';
+  ds.forEach(function(d){t+='<tr><td><b>'+fmt(d)+'</b></td>';ITEMS.forEach(function(it){t+='<td>'+cnt(d,it[0])+'</td>';});t+='<td>'+cnt(d,"w")+'</td></tr>';});
+  t+='</table><p class="hint">🙋출석 🎵찬양 💃율동 💝봉헌 📖가정예배지 🥚부활절 🕯️대림절 🎄성탄절 ✍️요절필사(회)</p></div>';
   document.getElementById("v2").innerHTML=(ds.length?t:'')+h;
 }
 function r3(){
-  var h='<div class="card"><div class="row"><input type="text" id="nm" placeholder="아이 이름" maxlength="20"><button class="btn" id="add">추가</button></div></div>';
-  data.kids.forEach(function(k){h+='<div class="card name">'+esc(k.name)+'<button class="del" data-k="'+k.id+'">삭제</button></div>';});
+  var h='<div class="card"><div class="row"><input type="text" id="nm" placeholder="아이 이름" maxlength="20"><input type="number" id="na" min="1" max="99" placeholder="나이" style="width:90px"><button class="btn" id="add">추가</button></div></div>';
+  sortedKids().forEach(function(k){
+    if(editId===k.id){h+='<div class="card"><div class="row"><input type="text" id="en" maxlength="20" value="'+esc(k.name)+'"><input type="number" id="ea" min="1" max="99" placeholder="나이" value="'+(k.age||'')+'" style="width:90px"></div><div class="row" style="margin-top:8px"><button class="btn" id="esave">저장</button><button class="btn gray" id="ecancel">취소</button></div></div>';}
+    else if(delId===k.id){h+='<div class="card"><b>'+esc(k.name)+' 어린이와 기록을 삭제할까요?</b><div class="row" style="margin-top:8px"><button class="btn red" id="dyes">삭제</button><button class="btn gray" id="dno">취소</button></div></div>';}
+    else h+='<div class="card name"><span>'+nm(k)+'</span><span><button class="ed" data-k="'+k.id+'">✏️ 수정</button><button class="del" data-k="'+k.id+'">삭제</button></span></div>';});
   var v=document.getElementById("v3");v.innerHTML=h;
   function add(){var el=document.getElementById("nm");var n=el.value.trim();if(!n){el.focus();return;}
-    data.kids.push({id:"k"+Date.now(),name:n});save();r3();r1();r2();}
+    data.kids.push({id:"k"+Date.now(),name:n,age:readAge("na")});save();r3();r1();r2();}
   document.getElementById("add").onclick=add;
   document.getElementById("nm").onkeydown=function(e){if(e.key==="Enter")add();};
+  v.querySelectorAll(".ed").forEach(function(b){b.onclick=function(){editId=b.dataset.k;delId=null;r3();var e=document.getElementById("en");if(e)e.focus();};});
+  var es=document.getElementById("esave");if(es){es.onclick=function(){var n=document.getElementById("en").value.trim();if(!n)return;data.kids.forEach(function(k){if(k.id===editId){k.name=n;k.age=readAge("ea");}});editId=null;save();render();};document.getElementById("ecancel").onclick=function(){editId=null;r3();};}
+  var dy=document.getElementById("dyes");if(dy){dy.onclick=function(){var id=delId;data.kids=data.kids.filter(function(x){return x.id!==id;});for(var d in data.rec)delete data.rec[d][id];delId=null;save();render();};document.getElementById("dno").onclick=function(){delId=null;r3();};}
   v.querySelectorAll(".del").forEach(function(b){b.onclick=function(){
     var k=data.kids.filter(function(x){return x.id===b.dataset.k;})[0];
-    if(!confirm(k.name+" 어린이를 삭제할까요? 기록도 함께 사라져요."))return;
+    delId=k.id;editId=null;r3();return;
     data.kids=data.kids.filter(function(x){return x.id!==k.id;});
     for(var d in data.rec)delete data.rec[d][k.id];
     save();render();};});
